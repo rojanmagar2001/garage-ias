@@ -23,7 +23,7 @@ behind Caddy automatic HTTPS.
 - DNS A/AAAA records pointing to the VPS:
   - `s3.hidcl.org.np`
   - `web.hidcl.org.np`
-  - `garage-ui.hidcl.org.np`
+  - `garage-admin.hidcl.org.np`
 - Public firewall allows only SSH plus HTTP/HTTPS:
 
 ```bash
@@ -47,6 +47,13 @@ The script will print your **admin token** on the first run — save it. It also
 patches `garage.toml` for the Garage daemon and restricts that file to mode
 `600`, so treat `garage.toml` as sensitive after setup.
 
+It will also prompt you to set a **username and password for the Garage UI
+login** (stored as Docker secrets, not in any tracked file). Re-running the
+script asks whether to keep the existing credentials or replace them with a
+new username/password — replacing only works if the stack isn't currently
+running (`docker stack rm garage` first), since Swarm secrets can't be
+removed while in use.
+
 By default, the node capacity is assigned as `380G`, leaving headroom on a
 400GB+ disk for the OS, Docker layers, logs, and Caddy data. Override it before
 first deploy if needed:
@@ -56,6 +63,10 @@ GARAGE_CAPACITY=400G ./setup.sh
 ```
 
 ## Day-to-Day Operations
+
+A `Makefile` wraps the commands below — run `make help` to see all targets.
+Critical ones (e.g. `make rm`, which tears down the whole stack) ask for
+confirmation before running.
 
 ```bash
 # Check stack status
@@ -89,7 +100,7 @@ docker stack deploy -c docker-compose.yml garage
 |-----|---------|
 | `https://s3.hidcl.org.np` | S3 API |
 | `https://web.hidcl.org.np` | S3 static website endpoint |
-| `https://garage-ui.hidcl.org.np` | Garage UI |
+| `https://garage-admin.hidcl.org.np` | Garage UI |
 
 Only Caddy publishes host ports:
 

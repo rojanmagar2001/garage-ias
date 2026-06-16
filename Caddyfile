@@ -1,17 +1,18 @@
 {
 	email admin@hidcl.org.np
+	auto_https disable_redirects
 }
 
-s3.hidcl.org.np {
+http://s3.hidcl.org.np, s3.hidcl.org.np {
 	reverse_proxy garage:3900
 }
 
-web.hidcl.org.np {
+http://web.hidcl.org.np, web.hidcl.org.np {
 	encode zstd gzip
 	reverse_proxy garage:3902
 }
 
-garage-ui.hidcl.org.np {
+http://garage-admin.hidcl.org.np, garage-admin.hidcl.org.np {
 	encode zstd gzip
 	reverse_proxy garage-ui:8080
 }

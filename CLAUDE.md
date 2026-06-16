@@ -37,7 +37,7 @@ directly to config/compose files and deployed via Docker Swarm.
   - `s3.hidcl.org.np` → `garage:3900` (S3 API, path-style only — virtual-hosted bucket
     subdomains would need wildcard DNS + a Caddy DNS challenge, not currently configured)
   - `web.hidcl.org.np` → `garage:3902` (S3 static website endpoint)
-  - `garage-ui.hidcl.org.np` → `garage-ui:8080` (admin dashboard)
+  - `garage-admin.hidcl.org.np` → `garage-ui:8080` (admin dashboard)
 - **Resource limits are deliberately tuned for a 4 CPU / 8GB RAM VPS**: Garage gets most of
   the CPU/memory (6G limit) since it does the actual object storage work; Garage UI and Caddy
   get small slices. Garage UI's `max_body_size` (5GB) is set so browser uploads up to ~2GB

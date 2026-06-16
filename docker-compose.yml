@@ -24,6 +24,10 @@ secrets:
     external: true
   garage_admin_token:
     external: true
+  garage_ui_admin_username:
+    external: true
+  garage_ui_admin_password:
+    external: true
 
 # ---------------------------------------------------------------------------
 # Networks
@@ -48,7 +52,7 @@ services:
   # -------------------------------------------------------------------------
   garage:
     image: dxflrs/garage:v2.3.0
-    command: server
+    command: ["/garage", "-c", "/etc/garage.toml", "server"]
     # Explicit mode: Swarm secrets default to 0444 (world-readable), which
     # Garage's own startup check refuses to load. Pin to owner-read-only so
     # rpc_secret_file/admin_token_file pass that check.
@@ -97,6 +101,8 @@ services:
       - garage
     secrets:
       - garage_admin_token
+      - garage_ui_admin_username
+      - garage_ui_admin_password
     volumes:
       - ./garage-ui.yaml:/app/config.yaml:ro
     environment:
@@ -105,9 +111,16 @@ services:
       GARAGE_UI_GARAGE_ADMIN_TOKEN_FILE: /run/secrets/garage_admin_token
       GARAGE_UI_SERVER_HOST: 0.0.0.0
       GARAGE_UI_SERVER_PORT: "8080"
+      GARAGE_UI_AUTH_ADMIN_USERNAME_FILE: /run/secrets/garage_ui_admin_username
+      GARAGE_UI_AUTH_ADMIN_PASSWORD_FILE: /run/secrets/garage_ui_admin_password
     networks:
       - garage-internal
       - garage-public
+    ports:
+      - target: 8080
+        published: 3909
+        protocol: tcp
+        mode: host
     deploy:
       replicas: 1
       restart_policy:

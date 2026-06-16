@@ -65,6 +65,40 @@ else
   ADMIN_TOKEN="<existing token in $GARAGE_CONFIG>"
 fi
 
+# ---- Garage UI admin login credentials --------------------------------------
+SETUP_UI_CREDS=true
+if docker secret inspect garage_ui_admin_username >/dev/null 2>&1 && \
+   docker secret inspect garage_ui_admin_password >/dev/null 2>&1; then
+  read -rp "Garage UI admin login already exists. Replace it with a new username/password? [y/N]: " UI_CREDS_REPLACE
+  if [[ "$UI_CREDS_REPLACE" =~ ^[Yy]$ ]]; then
+    if docker secret rm garage_ui_admin_username garage_ui_admin_password >/dev/null 2>&1; then
+      info "Removed existing Garage UI credentials."
+    else
+      error "Could not remove existing Garage UI credentials — they're likely in use by the running stack. Run 'docker stack rm ${STACK_NAME}', wait for it to stop, then re-run this script."
+    fi
+  else
+    warn "Keeping existing Garage UI admin login."
+    SETUP_UI_CREDS=false
+  fi
+fi
+
+if [ "$SETUP_UI_CREDS" = true ]; then
+  info "Setting up Garage UI admin login..."
+  read -rp "  Admin username [admin]: " UI_ADMIN_USERNAME
+  UI_ADMIN_USERNAME="${UI_ADMIN_USERNAME:-admin}"
+
+  while true; do
+    read -rsp "  Admin password: " UI_ADMIN_PASSWORD; echo
+    read -rsp "  Confirm password: " UI_ADMIN_PASSWORD_CONFIRM; echo
+    [ -n "$UI_ADMIN_PASSWORD" ] || { warn "Password cannot be empty."; continue; }
+    [ "$UI_ADMIN_PASSWORD" = "$UI_ADMIN_PASSWORD_CONFIRM" ] && break
+    warn "Passwords didn't match — try again."
+  done
+
+  create_secret garage_ui_admin_username "$UI_ADMIN_USERNAME"
+  create_secret garage_ui_admin_password "$UI_ADMIN_PASSWORD"
+fi
+
 # ---- Create data directories on host ---------------------------------------
 info "Creating data directories..."
 mkdir -p /var/lib/garage/meta /var/lib/garage/data
@@ -140,12 +174,13 @@ info "   docker service logs -f ${STACK_NAME}_garage"
 info "   docker service logs -f ${STACK_NAME}_garage-ui"
 info "   docker service logs -f ${STACK_NAME}_caddy"
 info ""
-info " Garage UI: https://garage-ui.hidcl.org.np"
+info " Garage UI: https://garage-admin.hidcl.org.np"
 info " S3 API:    https://s3.hidcl.org.np"
 info " S3 Web:    https://web.hidcl.org.np"
 info " Admin API: internal only on the Docker overlay network"
 info ""
 info " Admin token: ${ADMIN_TOKEN}"
+info " Garage UI login: the username/password you just set (or previously set)"
 info ""
 info " Override capacity before running: GARAGE_CAPACITY=400G ./setup.sh"
 info "======================================================"

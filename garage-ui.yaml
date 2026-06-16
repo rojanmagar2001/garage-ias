@@ -2,9 +2,9 @@ server:
   host: "0.0.0.0"
   port: 8080
   environment: "production"
-  domain: "garage-ui.hidcl.org.np"
+  domain: "garage-admin.hidcl.org.np"
   protocol: "https"
-  root_url: "https://garage-ui.hidcl.org.np"
+  root_url: "https://garage-admin.hidcl.org.np"
   max_body_size: 5368709120
   max_header_size: 1048576
   read_buffer_size: 32768
@@ -18,9 +18,9 @@ garage:
 
 auth:
   admin:
-    enabled: false
-  token:
     enabled: true
+  token:
+    enabled: false
   oidc:
     enabled: false
 
@@ -34,7 +34,7 @@ cookie_same_site: "lax"
 cors:
   enabled: true
   allowed_origins:
-    - "https://garage-ui.hidcl.org.np"
+    - "https://garage-admin.hidcl.org.np"
   allowed_methods:
     - GET
     - POST
