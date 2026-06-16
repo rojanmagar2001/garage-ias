@@ -1,0 +1,168 @@
+# =============================================================================
+# Garage S3 + Garage UI + Caddy — Docker Swarm Stack (Single Node)
+# =============================================================================
+# Deploy:
+#   docker stack deploy -c docker-compose.yml garage
+#
+# Remove:
+#   docker stack rm garage
+#
+# Data is stored on the host at:
+#   /var/lib/garage/meta  — metadata (small, critical, prefer SSD)
+#   /var/lib/garage/data  — object data (can be large)
+#
+# NOTE: Only Caddy publishes host ports 80/443. Garage S3, S3 Web, and the
+# admin API are reachable only inside the stack networks. To use the Garage CLI:
+#   docker exec $(docker ps -qf name=garage_garage) /garage status
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Secrets
+# ---------------------------------------------------------------------------
+secrets:
+  garage_rpc_secret:
+    external: true
+  garage_admin_token:
+    external: true
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  garage-internal:
+    driver: overlay
+
+  garage-public:
+    driver: overlay
+
+volumes:
+  caddy-data:
+  caddy-config:
+
+# ===========================================================================
+# Services
+# ===========================================================================
+services:
+  # -------------------------------------------------------------------------
+  # Garage — S3-compatible object storage
+  # -------------------------------------------------------------------------
+  garage:
+    image: dxflrs/garage:v2.3.0
+    command: server
+    # Explicit mode: Swarm secrets default to 0444 (world-readable), which
+    # Garage's own startup check refuses to load. Pin to owner-read-only so
+    # rpc_secret_file/admin_token_file pass that check.
+    secrets:
+      - source: garage_rpc_secret
+        mode: 0400
+      - source: garage_admin_token
+        mode: 0400
+    volumes:
+      - ./garage.toml:/etc/garage.toml:ro
+      - /var/lib/garage/meta:/var/lib/garage/meta
+      - /var/lib/garage/data:/var/lib/garage/data
+    environment:
+      GARAGE_RPC_SECRET_FILE: /run/secrets/garage_rpc_secret
+      GARAGE_ADMIN_TOKEN_FILE: /run/secrets/garage_admin_token
+    networks:
+      - garage-internal
+      - garage-public
+    # No Garage ports are published on the host. Caddy exposes HTTPS on 80/443.
+    # Garage has no built-in healthcheck yet:
+    # https://git.deuxfleurs.fr/Deuxfleurs/garage/issues/1354
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 10
+        window: 60s
+      resources:
+        limits:
+          cpus: "3.25"
+          memory: 6G
+        reservations:
+          cpus: "1.00"
+          memory: 2G
+      placement:
+        constraints:
+          - node.role == manager
+
+  # -------------------------------------------------------------------------
+  # Garage UI — admin dashboard and object browser
+  # -------------------------------------------------------------------------
+  garage-ui:
+    image: noooste/garage-ui:latest
+    depends_on:
+      - garage
+    secrets:
+      - garage_admin_token
+    volumes:
+      - ./garage-ui.yaml:/app/config.yaml:ro
+    environment:
+      GARAGE_UI_GARAGE_ENDPOINT: http://garage:3900
+      GARAGE_UI_GARAGE_ADMIN_ENDPOINT: http://garage:3903
+      GARAGE_UI_GARAGE_ADMIN_TOKEN_FILE: /run/secrets/garage_admin_token
+      GARAGE_UI_SERVER_HOST: 0.0.0.0
+      GARAGE_UI_SERVER_PORT: "8080"
+    networks:
+      - garage-internal
+      - garage-public
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 10
+        window: 60s
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 1G
+        reservations:
+          cpus: "0.10"
+          memory: 128M
+      placement:
+        constraints:
+          - node.role == manager
+
+  # -------------------------------------------------------------------------
+  # Caddy — public HTTPS edge
+  # -------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    depends_on:
+      - garage
+      - garage-ui
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - garage-public
+    ports:
+      - target: 80
+        published: 80
+        protocol: tcp
+        mode: host
+      - target: 443
+        published: 443
+        protocol: tcp
+        mode: host
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 10
+        window: 60s
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 512M
+        reservations:
+          cpus: "0.05"
+          memory: 64M
+      placement:
+        constraints:
+          - node.role == manager

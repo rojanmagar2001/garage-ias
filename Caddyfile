@@ -1,0 +1,17 @@
+{
+	email admin@hidcl.org.np
+}
+
+s3.hidcl.org.np {
+	reverse_proxy garage:3900
+}
+
+web.hidcl.org.np {
+	encode zstd gzip
+	reverse_proxy garage:3902
+}
+
+garage-ui.hidcl.org.np {
+	encode zstd gzip
+	reverse_proxy garage-ui:8080
+}

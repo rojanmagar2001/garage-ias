@@ -1,0 +1,44 @@
+# =============================================================================
+# Garage S3 Configuration — Single Node
+# =============================================================================
+# Generate secrets before deploying:
+#   rpc_secret:   openssl rand -hex 32
+#   admin_token:  openssl rand -base64 32
+# =============================================================================
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir     = "/var/lib/garage/data"
+
+# lmdb is recommended for production (sqlite is testing-only)
+db_engine = "lmdb"
+metadata_auto_snapshot_interval = "6h"
+
+# Single node — no replication
+replication_factor = 1
+
+compression_level = 2
+block_ram_buffer_max = "1GiB"
+block_max_concurrent_writes_per_request = 16
+
+rpc_bind_addr   = "[::]:3901"
+# Single-node private RPC. For multi-node later, expose 3901 and set this to
+# this node's reachable private/public IP address.
+rpc_public_addr = "127.0.0.1:3901"
+
+# REQUIRED: Replace with output of: openssl rand -hex 32
+rpc_secret = "REPLACE_WITH_openssl_rand_-hex_32"
+
+[s3_api]
+s3_region    = "garage"
+api_bind_addr = "[::]:3900"
+root_domain  = ".s3.hidcl.org.np"
+
+[s3_web]
+bind_addr   = "[::]:3902"
+root_domain = ".web.hidcl.org.np"
+index       = "index.html"
+
+[admin]
+api_bind_addr = "[::]:3903"
+# REQUIRED: Replace with output of: openssl rand -base64 32
+admin_token   = "REPLACE_WITH_openssl_rand_-base64_32"
